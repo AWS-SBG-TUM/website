@@ -1,0 +1,17 @@
+name: Bug
+description: Something looks wrong or doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong?
+      description: Your own words are fine. You can drop a screenshot here. Issues are public, so leave out personal data.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where did you see it?
+      description: Page or link, and phone or laptop, if you know.
+      placeholder: Events page, on my phone

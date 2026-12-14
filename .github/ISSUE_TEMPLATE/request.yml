@@ -1,0 +1,16 @@
+name: Request
+description: Something we should add or change
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should we add or change?
+      description: Say why too, if it isn't obvious. Issues are public, so leave out personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: When is it done?
+      description: Leave it empty if you're not sure yet.
+      placeholder: Every team member is shown with photo, name and role
