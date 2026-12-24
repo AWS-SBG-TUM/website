@@ -1,4 +1,4 @@
-import { applicationSchema, type Application } from '../src/features/apply/schema.ts'
+import { applicationSchema, type Application } from '../schema.ts'
 import type { SendConfirmation } from './email.ts'
 import type { VerifyToken } from './turnstile.ts'
 

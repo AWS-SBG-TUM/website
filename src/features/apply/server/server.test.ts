@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, mock, test } from 'node:test'
-import { createApplicationsHandler, type Services } from '../server/applications.ts'
-import { createResendConfirmation } from '../server/email.ts'
-import { createHandler } from '../server/index.ts'
-import { createSupabaseStore } from '../server/supabase.ts'
-import { createTurnstileCheck } from '../server/turnstile.ts'
-import { questions } from '../src/features/apply/questions.ts'
+import { createApplicationsHandler, type Services } from './applications.ts'
+import { createResendConfirmation } from './email.ts'
+import { createHandler } from './index.ts'
+import { createSupabaseStore } from './supabase.ts'
+import { createTurnstileCheck } from './turnstile.ts'
+import { questions } from '../questions.ts'
 
 const valid = {
   fullName: ' Ada Example ',

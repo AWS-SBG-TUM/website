@@ -7,7 +7,7 @@ import { createTurnstileCheck } from './turnstile.ts'
  * Connects the request handler to the real services. A hosting provider needs
  * one small file that passes its requests to this handler.
  *
- * This is the only file that reads secrets. Never import it from src/.
+ * This is the only file that reads secrets. Never import it from browser code.
  */
 export function createHandler(env: Record<string, string | undefined>) {
   function read(name: string) {

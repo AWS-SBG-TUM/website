@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { questions, type Question } from '../src/features/apply/questions.ts'
-import { createApplicationSchema } from '../src/features/apply/schema.ts'
+import { questions, type Question } from './questions.ts'
+import { createApplicationSchema } from './schema.ts'
 
 // Own questions, so these tests keep working when the real ones change.
 const testQuestions: Question[] = [
@@ -123,7 +123,7 @@ describe('the real question list', () => {
   })
 
   test('always fits into the database', () => {
-    // The limit of the `answers` column, see supabase/migrations.
+    // The limit of the `answers` column, see src/supabase/migrations.
     const maxBytes = 32768
     // Worst case: every answer has the maximum length and only contains
     // characters that take up 6 bytes in JSON, like control characters.

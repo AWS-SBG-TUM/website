@@ -31,10 +31,10 @@ The browser checks the answers too, but only to help the applicant. The server's
 | `src/features/apply/schema.ts` | Builds the validation from the list |
 | `src/features/apply/ApplyForm.tsx` | Builds the form from the list |
 | `src/routes/apply.tsx` | The page: loading, closed, error and thank-you messages |
-| `server/applications.ts` | The server steps above |
-| `server/index.ts` | Reads the settings and secrets. The only file that does |
-| `server/email.ts` | The text of the confirmation email |
-| `supabase/migrations/` | The database tables and access rules |
+| `src/features/apply/server/applications.ts` | The server steps above |
+| `src/features/apply/server/index.ts` | Reads the settings and secrets. The only file that does |
+| `src/features/apply/server/email.ts` | The text of the confirmation email |
+| `src/supabase/migrations/` | The database tables and access rules |
 
 ### Rounds and applications
 
@@ -83,8 +83,8 @@ Name, email and the privacy checkbox are not in the list, because every applicat
 You need Node 24, Docker and about 5 GB of free disk space.
 
 1. `npm install`
-2. `npx supabase start` starts a local database with invented data.
-3. Copy `.env.example` to `.env`. Run `npx supabase status -o env` and fill in:
+2. `npm run supabase -- start` starts a local database with invented data.
+3. Copy `.env.example` to `.env`. Run `npm run supabase -- status -o env` and fill in:
 
    | In `.env` | Value from the command |
    | --- | --- |
@@ -96,18 +96,20 @@ You need Node 24, Docker and about 5 GB of free disk space.
 4. Run `npm run dev:api` and, in a second terminal, `npm run dev`.
 5. Open http://localhost:5173/apply. The local database is at http://127.0.0.1:54323.
 
-Restart both commands after changing `.env`. `npx supabase db reset` starts over with fresh data, and `npx supabase stop` shuts the database down.
+Restart both commands after changing `.env`. `npm run supabase -- db reset` starts over with fresh data, and `npm run supabase -- stop` shuts the database down.
+
+Always use `npm run supabase -- <command>`, not `npx supabase <command>`. The script points the CLI to `src/supabase/`. Without it, some commands create a second `supabase/` folder in the root of the repo.
 
 ## How to test it
 
 | Command | Checks | In CI |
 | --- | --- | --- |
 | `npm run lint` | Code style and common mistakes | Yes |
-| `npm run build` | Builds the site and checks all types, including `server/` | Yes |
+| `npm run build` | Builds the site and checks all types, including `src/features/apply/server/` | Yes |
 | `npm test` | Validation and server logic | Yes |
 | `npm run test:db` | Who can read and change what. Needs the local database | **No** |
 
-Run `npm run test:db` after every change in `supabase/`. Once a migration has run on the hosted database, never edit it. Add a new one with `npx supabase migration new <name>`.
+Run `npm run test:db` after every change in `src/supabase/`. Once a migration has run on the hosted database, never edit it. Add a new one with `npm run supabase -- migration new <name>`.
 
 No automated test covers the form in a browser. After changing it, submit it empty, use only the keyboard, and check it at phone width.
 
@@ -139,8 +141,8 @@ The audit is the plan this was built from (`plans/audit.md`).
 
 ### Must be done before launch
 
-- [ ] **Hosting:**(Netlify for now) Add a small file that passes requests for `/api/applications` to `createHandler(process.env)` from `server/index.ts`. Netlify also needs its own rule that sends all other paths to `index.html`.
-- [ ] **Supabase:** create the hosted project with Postgres 17, the version used here. Turn off sign-ups there too, because `supabase/config.jsonc` was only used locally.
+- [ ] **Hosting:**(Netlify for now) Add a small file that passes requests for `/api/applications` to `createHandler(process.env)` from `src/features/apply/server/index.ts`. Netlify also needs its own rule that sends all other paths to `index.html`.
+- [ ] **Supabase:** create the hosted project with Postgres 17, the version used here. Turn off sign-ups there too, because `src/supabase/config.jsonc` was only used locally.
 - [ ] **Turnstile:** create real keys. The test keys are public and stop no bots. The server only prints a warning if it uses one.
 - [ ] **Email:** decide the text, the sender and where replies go. Verify the domain in Resend, which needs DNS access.
 - [ ] **Questions:** the two in the list are placeholders.
