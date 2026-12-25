@@ -17,7 +17,9 @@ const problems = {
     'This form has changed since you opened it, so your application was not sent. Please copy your answers, reload the page and try again.',
   botCheckFailed:
     'The bot check did not accept this attempt. Your answers are still here, so please try again.',
-  failed: 'Your application could not be sent. Your answers are still here, so please try again.',
+  // It may have been saved, for example if only the answer of the server got lost.
+  failed: // we may need to change this
+    'We could not confirm that your application arrived. Your answers are still here, so please send it again. If it did arrive the first time, that first version counts.',
 }
 
 function Apply() {

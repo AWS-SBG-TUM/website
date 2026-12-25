@@ -66,6 +66,18 @@ describe('fixed fields', () => {
     })
   })
 
+  test('rejects characters that the database refuses, but accepts emojis', () => {
+    const message =
+      'Please remove invisible or broken characters, for example by typing the text again.'
+    for (const bad of ['a\0b', 'a\ud83d', '\ude00a']) {
+      assert.deepEqual(errorsOf({ ...valid, fullName: bad, answers: { ...answers, city: bad } }), {
+        fullName: [message],
+        'answers.city': [message],
+      })
+    }
+    assert.deepEqual(errorsOf({ ...valid, fullName: 'Zoë 😀' }), {})
+  })
+
   test('rejects input that is not an application', () => {
     for (const input of [null, 'text', [], { ...valid, answers: null }, { ...valid, answers: 'x' }]) {
       assert.equal(schema.safeParse(input).success, false)

@@ -1,6 +1,16 @@
 /** Sends the confirmation email. Throws if it was not accepted. Tests use a fake one. */
 export type SendConfirmation = (applicationId: string, email: string) => Promise<void>
 
+/** Resend answered, but did not accept the email. */
+export class EmailRefused extends Error {
+  readonly status: number
+
+  constructor(status: number, name: string | undefined) {
+    super(`Resend did not accept the email: status ${status}, ${name}`)
+    this.status = status
+  }
+}
+
 // Placeholder text until the team decides.
 // Keep it free of anything the applicant entered, like their name. Anyone can type
 // in someone else's address, and could otherwise use the form to send them messages.
@@ -30,7 +40,7 @@ export function createResendConfirmation(apiKey: string, from: string): SendConf
     if (!response.ok) {
       // Only the error name. The message can contain the email address.
       const { name } = (await response.json().catch(() => ({}))) as { name?: string }
-      throw new Error(`Resend did not accept the email: status ${response.status}, ${name}`)
+      throw new EmailRefused(response.status, name)
     }
   }
 }

@@ -26,13 +26,18 @@ export async function submitApplication(
       body: JSON.stringify({ ...application, turnstileToken }),
       signal: AbortSignal.timeout(30_000),
     })
-    if (response.ok) return 'sent'
+    if (response.ok) {
+      // Only our server answers with this. A wrong setup at the hosting provider
+      // can answer with a web page and status 200, and then nothing was saved.
+      const body = (await response.json()) as { ok?: unknown } | null
+      return body?.ok === true ? 'sent' : 'failed'
+    }
     if (response.status === 403) return 'botCheckFailed'
     if (response.status === 409) return 'closed'
     if (response.status === 400) return 'rejected'
     return 'failed'
   } catch {
-    // No connection, or no answer in time.
+    // No connection, no answer in time, or an answer that is not JSON.
     return 'failed'
   }
 }

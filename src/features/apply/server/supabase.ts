@@ -1,10 +1,15 @@
 import type { ApplicationStore } from './applications.ts'
 
+export type SupabaseStore = ApplicationStore & {
+  /** Returns the applications of a round that have no confirmation email, at most 1000. */
+  findUnconfirmed: (roundId: string) => Promise<{ id: string; email: string }[]>
+}
+
 /**
  * Stores applications in Supabase through its REST API.
  * The secret key skips row level security, so the checks here have to be right.
  */
-export function createSupabaseStore(url: string, secretKey: string): ApplicationStore {
+export function createSupabaseStore(url: string, secretKey: string): SupabaseStore {
   async function call(step: string, path: string, init?: RequestInit) {
     const response = await fetch(new URL(`/rest/v1/${path}`, url), {
       ...init,
@@ -65,6 +70,17 @@ export function createSupabaseStore(url: string, secretKey: string): Application
         headers: { prefer: 'return=minimal' },
         body: JSON.stringify({ confirmation_sent_at: new Date().toISOString() }),
       })
+    },
+
+    async findUnconfirmed(roundId) {
+      const query = new URLSearchParams({
+        select: 'id,email',
+        round_id: `eq.${roundId}`,
+        confirmation_sent_at: 'is.null',
+        order: 'id',
+      })
+      const response = await call('find missing confirmations', `applications?${query}`)
+      return (await response.json()) as { id: string; email: string }[]
     },
   }
 }

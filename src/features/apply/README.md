@@ -33,7 +33,9 @@ The browser checks the answers too, but only to help the applicant. The server's
 | `src/routes/apply.tsx` | The page: loading, closed, error and thank-you messages |
 | `src/features/apply/server/applications.ts` | The server steps above |
 | `src/features/apply/server/index.ts` | Reads the settings and secrets. The only file that does |
+| `netlify/functions/applications.mts` | Runs the server steps on Netlify, with a rate limit |
 | `src/features/apply/server/email.ts` | The text of the confirmation email |
+| `src/features/apply/server/resend.ts` | The command that sends missed emails |
 | `src/supabase/migrations/` | The database tables and access rules |
 
 ### Rounds and applications
@@ -42,7 +44,7 @@ The browser checks the answers too, but only to help the applicant. The server's
 - Each person can apply once per round. If the same email applies again, the first application stays and the applicant sees the normal thank-you message.
 - Name and email have their own columns. All other answers are in one column, `answers`, stored by question id.
 - `status` is `pending`, `accepted` or `rejected`.
-- An empty `confirmation_sent_at` means no confirmation email was sent. There is no automatic retry.
+- An empty `confirmation_sent_at` means no confirmation email was sent. There is no automatic retry, see [How to send missed emails](#how-to-send-missed-emails).
 
 ### Who can do what
 
@@ -57,6 +59,30 @@ The browser checks the answers too, but only to help the applicant. The server's
 An organizer is a Supabase user whose id is in the `organizers` table. Removing the row removes the access immediately.
 
 There is no page for organizers yet. Until there is one, use the Supabase dashboard: open a round in `application_rounds`, and read applications and set `status` in `applications`. **Anyone with access to that dashboard can read and change everything**, so invite only organizers.
+
+## How to open and close applications
+
+Open the project in the Supabase dashboard, then the table `application_rounds` in the Table Editor. A new database has no round, so the form says "Applications are closed".
+
+- **Create a round:** insert a row and fill in only `name`, for example "Summer 2027". It starts closed.
+- **Open it:** set `is_open` to `true`. If another round is still switched on, this fails with an error about `one_open_round`. Switch that one off first, even if its deadline has passed.
+- **Set a deadline (optional):** fill in `closes_at` with the time zone, for example `2027-04-30 23:59:00+02`. The form closes by itself at that time.
+- **Close it:** set `is_open` to `false`. This works at once, also for people who still have the form open.
+- **Reopen it:** set `is_open` to `true`, and empty `closes_at` or move it to the future.
+
+Check `/apply` after every change. Do not delete old rounds, because their applications belong to them.
+
+## How to send missed emails
+
+If Resend fails or its daily limit is reached (100 emails on the free plan), the application is saved but the applicant gets no email. Someone with access to the production keys can send the missing ones:
+
+1. Create `.env.resend` in the root of the repo with the production values of `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `RESEND_API_KEY` and `APPLICATION_EMAIL_FROM`. Git ignores this file.
+2. Copy the `id` of the round from `application_rounds` in the dashboard.
+3. Run `npm run resend-emails -- <id of the round>`. It only counts the missing emails.
+4. Run it again with `--send` at the end to send them.
+5. Delete `.env.resend`.
+
+It stops when the limit is reached, so run it again the next day. Nobody who is marked as confirmed gets a second email. It handles up to 1000 applications per run.
 
 ## How to change a question
 
@@ -92,7 +118,7 @@ You need Node 24, Docker and about 5 GB of free disk space.
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` |
    | `SUPABASE_SECRET_KEY` | `SECRET_KEY` |
 
-   The Turnstile test keys are already there. Leave the Resend values empty.
+   The Turnstile test keys are already there. Leave the Resend values empty. `ALLOW_TEST_SETTINGS=true` must stay, because the server refuses to start with these settings otherwise.
 4. Run `npm run dev:api` and, in a second terminal, `npm run dev`.
 5. Open http://localhost:5173/apply. The local database is at http://127.0.0.1:54323.
 
@@ -107,7 +133,7 @@ Always use `npm run supabase -- <command>`, not `npx supabase <command>`. The sc
 | `npm run lint` | Code style and common mistakes | Yes |
 | `npm run build` | Builds the site and checks all types, including `src/features/apply/server/` | Yes |
 | `npm test` | Validation and server logic | Yes |
-| `npm run test:db` | Who can read and change what. Needs the local database | **No** |
+| `npm run test:db` | Who can read and change what. Needs the local database | Yes |
 
 Run `npm run test:db` after every change in `src/supabase/`. Once a migration has run on the hosted database, never edit it. Add a new one with `npm run supabase -- migration new <name>`.
 
@@ -124,32 +150,19 @@ The Supabase secret key is the most dangerous one. It cannot read the answers di
 
 Removing the key from git is not enough.
 
-## Where this differs from the audit
-
-The audit is the plan this was built from (`plans/audit.md`).
-
-| Audit | Built | Why |
-| --- | --- | --- |
-| A Netlify Function | Server logic that works with any provider | Hosting is not decided |
-| One column per question | One `answers` column | Questions can change without a database change |
-| No status | `pending`, `accepted`, `rejected` | Organizers need it |
-| The server can read and change applications | It can only add them and record the email | Limits mistakes in the server code |
-| Packages for Supabase, Turnstile and Resend | Plain `fetch` calls | Fewer dependencies |
-| The form says that only the first application counts | It does not say so | Decided to leave it, see below |
-
 ## What is still open
 
 ### Must be done before launch
 
-- [ ] **Hosting:**(Netlify for now) Add a small file that passes requests for `/api/applications` to `createHandler(process.env)` from `src/features/apply/server/index.ts`. Netlify also needs its own rule that sends all other paths to `index.html`.
+- [ ] **Hosting:** the Netlify setup is in `netlify.toml` and `netlify/functions/applications.mts`, but it has never been deployed. Set the variables from `.env.example` in Netlify, but never `ALLOW_TEST_SETTINGS` for production. Then test the form on a deploy preview.
 - [ ] **Supabase:** create the hosted project with Postgres 17, the version used here. Turn off sign-ups there too, because `src/supabase/config.jsonc` was only used locally.
-- [ ] **Turnstile:** create real keys. The test keys are public and stop no bots. The server only prints a warning if it uses one.
+- [ ] **Turnstile:** create real keys. The test keys are public and stop no bots. The server refuses to start with one, unless `ALLOW_TEST_SETTINGS` is `true`.
 - [ ] **Email:** decide the text, the sender and where replies go. Verify the domain in Resend, which needs DNS access.
 - [ ] **Questions:** the two in the list are placeholders.
 - [ ] **Privacy:** write the notice and link it next to the checkbox, which has placeholder text. Decide how long applications are kept and who deletes them. Mention Cloudflare, Supabase and Resend. Ask whoever handles privacy whether a checkbox is the right approach.
 - [ ] **Privacy version:** store which version of the notice someone accepted. Right now only the time is stored. This needs one new column, best added before the first real application.
 - [ ] **Access:** decide who can open the hosting and Supabase accounts, and have them use two-factor login.
-- [ ] **Rate limit:** limit requests per visitor at the hosting provider. Keep it generous, because many students share one university address.
+- [ ] **Rate limit:** `netlify/functions/applications.mts` allows 30 requests per minute and IP address. Confirm the number, because many students share one university address, and test it on a deploy preview.
 - [ ] **GitHub:** check that secret scanning with push protection is on.
 
 ### Known and accepted for now
@@ -162,11 +175,10 @@ The audit is the plan this was built from (`plans/audit.md`).
 ### For later
 
 - An organizer page with sign-in, the open/close switch and the accept/reject buttons. The database rules for it exist.
-- Running `npm run test:db` in CI. It needs Docker and makes each run slower.
 
 ## Not verified
 
-- Running on Netlify or Vercel, or with a hosted Supabase project
+- Running on Netlify, or with a hosted Supabase project
 - Organizer sign-in on a hosted project. Locally, a test organizer could sign in and read applications
 - Real Turnstile keys
 - Real email delivery, spam filters, and Resend's protection against duplicates

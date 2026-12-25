@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "node --watch --env-file=.env src/features/apply/server/dev.ts",
+    "resend-emails": "node --env-file=.env.resend src/features/apply/server/resend.ts",
     "build": "vite build && tsc -b",
     "lint": "oxlint",
     "test": "node --test \"src/**/*.test.ts\"",

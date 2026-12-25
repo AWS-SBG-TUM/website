@@ -20,7 +20,7 @@ export type SavedApplication = { id: string; isConfirmed: boolean }
 export type Services = {
   store: ApplicationStore
   verifyToken: VerifyToken
-  /** Null while no email service is set up. */
+  /** Null if no email service is set up, which only test settings allow. */
   sendConfirmation: SendConfirmation | null
 }
 

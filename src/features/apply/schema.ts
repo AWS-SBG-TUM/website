@@ -7,6 +7,10 @@ function text(maxLength: number, requiredMessage: string) {
     .trim()
     .min(1, requiredMessage)
     .max(maxLength, `Please use at most ${maxLength} characters.`)
+    // The database refuses the NUL character and broken halves of emojis.
+    .refine((value) => !value.includes('\0') && !/\p{Surrogate}/u.test(value), {
+      error: 'Please remove invisible or broken characters, for example by typing the text again.',
+    })
 }
 
 function answerSchema(question: Question): z.ZodType<string, string> {
