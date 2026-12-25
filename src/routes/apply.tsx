@@ -13,13 +13,16 @@ export const Route = createFileRoute('/apply')({
 
 const problems = {
   closed: 'Applications have closed in the meantime, so your application was not sent.',
+  // The server refused the answers, although the browser accepted them. This happens
+  // if the questions changed while someone still had the old form open.
   rejected:
     'This form has changed since you opened it, so your application was not sent. Please copy your answers, reload the page and try again.',
   botCheckFailed:
     'The bot check did not accept this attempt. Your answers are still here, so please try again.',
-  // It may have been saved, for example if only the answer of the server got lost.
-  failed: // we may need to change this
-    'We could not confirm that your application arrived. Your answers are still here, so please send it again. If it did arrive the first time, that first version counts.',
+  // No connection, no answer in time, or a server error. The application may have
+  // been saved, for example if only the answer of the server got lost.
+  failed:
+    'Something went wrong, and we are not sure your application arrived. Please send it again. If we already have it, we keep your first version.',
 }
 
 function Apply() {
