@@ -5,14 +5,21 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "node --watch --env-file=.env src/features/apply/server/dev.ts",
+    "resend-emails": "node --env-file=.env.resend src/features/apply/server/resend.ts",
     "build": "vite build && tsc -b",
     "lint": "oxlint",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "supabase": "supabase --workdir src",
+    "test:db": "npm run supabase -- test db",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-router": "^1.171.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -22,6 +29,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
+    "supabase": "^3.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"

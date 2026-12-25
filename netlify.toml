@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# The browser handles the pages, so every other path gets index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
